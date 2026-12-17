@@ -1,0 +1,23 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest httpx
+      - run: python -m pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait
+      - name: Call the API through NGINX
+        run: |
+          curl --fail --retry 5 --retry-all-errors http://localhost:8080/health
+          curl --fail http://localhost:8080/docs > /dev/null
+          curl --fail -H "Content-Type: application/json" -d '{"title": "Hello"}' http://localhost:8080/notes
